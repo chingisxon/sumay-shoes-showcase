@@ -1,0 +1,37 @@
+export const themeIds=['silk','noir','riviera','pulse'];
+export const loc=(x,lang)=>typeof x==='string'?x:(x?.[lang]??x?.uz??x?.ru??'');
+export function formatMoney(value,lang='uz'){const v=Number(value);return Number.isSafeInteger(v)&&v>=0?v.toLocaleString('ru-RU')+' '+(lang==='ru'?'сум':'sōm'):'—'}
+export const normalizeText=s=>String(s??'').normalize('NFKD').toLocaleLowerCase().replace(/[\u0300-\u036fʻ‘’'\x60]/g,'').trim();
+export const chooseVariant=(product,color,size)=>(product?.variants||[]).find(v=>v.color===color&&v.size===Number(size))||null;
+export function categoryFilter(products,category='all',q=''){const n=normalizeText(q);return products.filter(p=>(category==='all'||p.category===category)&&(!n||[p.sku,p.slug,p.name?.uz,p.name?.ru,p.description?.uz,p.description?.ru].some(x=>normalizeText(x).includes(n))))}
+export const safeImage=s=>typeof s==='string'&&/^\/assets\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.(?:png|jpg|jpeg|webp)$/i.test(s)?s:'';
+export const mayReview=(order,line)=>order?.status==='delivered'&&line?.reviewed!==true&&typeof line?.id==='string'&&line.id.length>0;
+
+const SEED_DESCRIPTIONS=new Set(["NAMUNA. Material va o'lcham haqiqiy savdo ma'lumoti emas.",'ОБРАЗЕЦ. Материал и размер не являются реальными данными.','NAMUNA. Material va o‘lcham haqiqiy savdo ma’lumoti emas.','ОБРАЗЕЦ. Материал и размер не являются данными реального товара.']);
+export function productDescription(p,lang){const v=typeof p?.description==='string'?p.description:p?.description?.[lang];const s=typeof v==='string'?v.trim():'';return SEED_DESCRIPTIONS.has(s)?'':s}
+export const isVerifiedProduct=p=>p?.sampleOnly===false;
+export function verificationState(p){const verified=isVerifiedProduct(p),uploaded=new Set((p?.images||[]).filter(i=>['hero_a','hero_b','side','inside','seam','sole'].includes(i?.view)&&typeof i?.url==='string'&&i.url.startsWith('/assets/uploads/')).map(i=>i.view)).size;return {verified,ready:!verified&&!p?.archived&&p?.verificationReady===true&&uploaded===6,uploaded}}
+const HERO_CATEGORIES=['balerina','tufli','sandal','slingback','krossovka','lofer','etik'];
+const HERO_FIRST={silk:'balerina',noir:'tufli',riviera:'slingback',pulse:'krossovka'};
+const heroImage=p=>safeImage(p?.images?.find(i=>i.view==='hero_a')?.url);
+export function heroSlides(products,config,theme,copy={}){const available=(Array.isArray(products)?products:[]).filter(p=>p&&!p.archived&&typeof p.id==='string'&&heroImage(p));const byId=new Map(available.map(p=>[p.id,p]));const seen=new Set();if(Array.isArray(config)&&config.length){const ordered=[...config].sort((a,b)=>(Number(a?.order)||0)-(Number(b?.order)||0)),out=[];for(const x of ordered){const p=byId.get(x?.productId);if(!p||x?.enabled!==true||seen.has(p.id))continue;seen.add(p.id);out.push({...x,product:p,image:heroImage(p)})}if(out.length)return out.slice(0,12)}const first=HERO_FIRST[theme]||HERO_FIRST.silk,order=[...new Set([first,...HERO_CATEGORIES.filter(c=>c!==first),...available.map(p=>p.category)])],selected=order.map(c=>available.find(p=>p.category===c)).filter(Boolean);if(!selected.length&&available.length)selected.push(available[0]);return selected.slice(0,Array.isArray(config)?1:7).map((product,i)=>({id:'fallback:'+product.id,productId:product.id,headline:heroQuote(theme,product.category)||(i===0&&copy.headline?copy.headline:product.name),subtitle:i===0&&copy.subtitle?copy.subtitle:{uz:'',ru:''},order:i,enabled:true,product,image:heroImage(product)}))}
+export function rotationAllowed({count=0,manual=false,focus=false,hover=false,touch=false,hidden=false,reduced=false}={}){return count>1&&!manual&&!focus&&!hover&&!touch&&!hidden&&!reduced}
+export const wrapSlideIndex=(i,n)=>Number.isInteger(n)&&n>0?((i%n)+n)%n:0;
+export function swipeDirection(dx,dy){return Number.isFinite(dx)&&Number.isFinite(dy)&&Math.abs(dx)>=45&&Math.abs(dx)>Math.abs(dy)*1.2?(dx<0?1:-1):0}
+export function bannerDraftPayload(items){if(!Array.isArray(items)||items.length>12)return null;const seen=new Set(),out=[];for(const [order,x] of items.entries()){if(!x||typeof x.productId!=='string'||!x.productId||seen.has(x.productId)||typeof x.enabled!=='boolean')return null;seen.add(x.productId);const headline={},subtitle={};for(const l of ['uz','ru']){if(typeof x.headline?.[l]!=='string'||!x.headline[l].trim()||x.headline[l].trim().length>90||typeof x.subtitle?.[l]!=='string'||x.subtitle[l].trim().length>180)return null;headline[l]=x.headline[l].trim();subtitle[l]=x.subtitle[l].trim()}out.push({...(typeof x.id==='string'&&x.id?{id:x.id}:{}),productId:x.productId,headline,subtitle,order,enabled:x.enabled})}return out}
+export function cleanSupportText(v){if(typeof v!=='string'||v.length>1000)return '';const t=v.normalize('NFC').trim();return !t||t.length>1000||/[<>\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(t)?'':t}
+export function mergeSupportMessages(...groups){const seen=new Map();for(const group of groups)for(const m of Array.isArray(group)?group:[])if(m&&Number.isSafeInteger(m.id)&&m.id>0&&!seen.has(m.id))seen.set(m.id,m);return [...seen.values()].sort((a,b)=>a.id-b.id)}
+export const analyticsNumber=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+const SOUND_THEMES={silk:'ballerina_silk',noir:'stiletto_noir',riviera:'slingback_riviera',pulse:'sneaker_pulse'};
+export function soundAsset(theme,kind){return SOUND_THEMES[theme]&&['tap','transition','success'].includes(kind)?'/assets/audio/'+SOUND_THEMES[theme]+'_'+kind+'.wav':''}
+export function soundGain(peak,volume=75){return Number.isFinite(peak)&&peak>0?Math.min(1.5,Math.pow(10,-14/20)/peak)*Math.max(0,Math.min(100,Number(volume)||0))/100:0}
+const HERO_QUOTES={silk:[['Mayin qadam','Нежный шаг'],['Nafis oqşom','Изящный вечер'],['Yozning yengilligi','Лёгкость лета'],['Nozik çiziq','Тонкая линия'],['Erkin harakat','Свобода движения'],['Sokin uslub','Спокойный стиль'],['Qişki nafosat','Зимнее изящество']],noir:[['Sokin hashamat','Тихая роскошь'],['Oqşom jozibasi','Магия вечера'],['Oltin oqşom','Золотой вечер'],['Nafis siluet','Изящный силуэт'],['Şahar ritmi','Ритм города'],['Klassik xarakter','Характер классики'],['Qat’iy uslub','Уверенный стиль']],riviera:[['Dengiz şamoli','Морской бриз'],['Quyoşli sayr','Солнечная прогулка'],['Yozgi kayfiyat','Летнее настроение'],['Moviy ufqlar','Лазурный горизонт'],['Sayohatga tayyor','Навстречу путешествию'],['Sohildagi tong','Утро у моря'],['Mavsum nafasi','Дыхание сезона']],pulse:[['Harakat ruhi','Дух движения'],['Yangi ritm','Новый ритм'],['Erkin yoz','Свободное лето'],['Yengil dinamika','Лёгкая динамика'],['Tempo seniki','Твой темп'],['Şahar energiyasi','Энергия города'],['Dadillik fasli','Сезон уверенности']]};
+export function heroQuote(theme,category){const pair=HERO_QUOTES[theme]?.[HERO_CATEGORIES.indexOf(category)];return pair?{uz:pair[0],ru:pair[1]}:null}
+
+// V0.9: explicit independent storefront structures, one consistent route contract.
+export const themeLayouts=Object.freeze({
+ silk:Object.freeze({home:'atelier',catalog:'boutique',nav:'ribbon',order:Object.freeze(['showcase','intro','collections','featured','all'])}),
+ noir:Object.freeze({home:'lookbook',catalog:'gallery',nav:'rail',order:Object.freeze(['intro','showcase','featured','collections','all'])}),
+ riviera:Object.freeze({home:'postcard',catalog:'resort',nav:'island',order:Object.freeze(['intro','collections','showcase','featured','all'])}),
+ pulse:Object.freeze({home:'studio',catalog:'utility',nav:'dock',order:Object.freeze(['intro','showcase','collections','featured','all'])})
+});
