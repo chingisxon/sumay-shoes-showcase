@@ -1,0 +1,1 @@
+{"name":"sumay-shoes-public-ui-demo","version":"0.10.0","private":true,"type":"module","scripts":{"start":"node server.mjs","test":"node --test tests/demo.test.mjs"},"engines":{"node":">=24"}}
