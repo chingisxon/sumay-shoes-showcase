@@ -2,6 +2,12 @@
 
 A standalone, local-only source edition derived from the V0.10 storefront interface: four distinct themes, Uzbek and Russian UI, category and size/color selection, gallery, cart, favorites, demo orders/reviews, local administrator catalog/group/banner editing and local audio/animation preferences.
 
+## Interface preview
+
+![Sumay Shoes standalone UI preview](Sumay_Public_UI_Preview.png)
+
+Actual browser screenshots of the local synthetic storefront interface; no live store connection or personal data. The 66-file source archive was verified at baseline commit [9c667e9](https://github.com/chingisxon/sumay-shoes-showcase/commit/9c667e9b928a3818bd8d99dce671575e3c26a51e). This preview and README section are documentary additions only.
+
 ## Run
 
 Requires Node.js 24+ (no dependencies to install).
